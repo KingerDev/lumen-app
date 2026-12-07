@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,7 +18,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError } from '@/lib/api';
 import { legalUrl } from '@/lib/config';
 import { formatDateTime } from '@/lib/date';
-import { lang, t } from '@/lib/i18n';
+import { ExportError, exportJournal, formatBytes, type ExportProgress } from '@/lib/export';
+import { lang, localeTag, t } from '@/lib/i18n';
 import { repo } from '@/lib/storage';
 import { computeStreak, type Streak } from '@/lib/streak';
 import { useAuth } from '@/store/auth';
@@ -102,6 +103,76 @@ export default function SettingsScreen() {
       },
     ]);
   };
+
+  const [exporting, setExporting] = useState<ExportProgress | null>(null);
+  const exportAbort = useRef<AbortController | null>(null);
+
+  const runExport = async (withMedia: boolean) => {
+    const controller = new AbortController();
+    exportAbort.current = controller;
+    setExporting({ phase: 'prepare', done: 0, total: 0 });
+
+    try {
+      const result = await exportJournal({
+        entries,
+        templates,
+        withMedia,
+        signal: controller.signal,
+        onProgress: setExporting,
+      });
+      if (result.missing > 0) {
+        Alert.alert(t.settings.exportPartialTitle, t.settings.exportPartial(result.missing));
+      }
+    } catch (err) {
+      if (err instanceof ExportError && err.code === 'cancelled') return;
+      console.warn('[lumen] export failed', err);
+      const message =
+        err instanceof ExportError && err.code === 'noSpace'
+          ? t.settings.exportNoSpace(formatBytes(err.needed ?? 0, localeTag))
+          : err instanceof ExportError && err.code === 'shareUnavailable'
+            ? t.settings.exportShareUnavailable
+            : undefined;
+      Alert.alert(t.settings.exportFailed, message);
+    } finally {
+      exportAbort.current = null;
+      setExporting(null);
+    }
+  };
+
+  const startExport = () => {
+    if (exporting) {
+      // The share sheet is already up by then; cancelling would pull the file
+      // out from under it.
+      if (exporting.phase === 'share') return;
+      Alert.alert(t.settings.exportCancelTitle, undefined, [
+        { text: t.settings.exportContinue, style: 'cancel' },
+        {
+          text: t.settings.exportCancelConfirm,
+          style: 'destructive',
+          onPress: () => exportAbort.current?.abort(),
+        },
+      ]);
+      return;
+    }
+
+    Alert.alert(t.settings.export, t.settings.exportMessage(entries.length, mediaCount), [
+      { text: t.common.cancel, style: 'cancel' },
+      { text: t.settings.exportTextOnly, onPress: () => void runExport(false) },
+      ...(mediaCount
+        ? [{ text: t.settings.exportWithMedia, onPress: () => void runExport(true) }]
+        : []),
+    ]);
+  };
+
+  const exportSubtitle = !exporting
+    ? t.settings.exportHint
+    : exporting.phase === 'media'
+      ? `${t.settings.exportMedia(exporting.done, exporting.total)} · ${t.settings.exportCancelHint}`
+      : exporting.phase === 'zip'
+        ? t.settings.exportZip
+        : exporting.phase === 'share'
+          ? t.settings.exportShare
+          : t.settings.exportPreparing;
 
   const streak = useMemo(() => computeStreak(entries), [entries]);
 
@@ -282,6 +353,19 @@ export default function SettingsScreen() {
                 <ActivityIndicator size="small" color={colors.textFaint} />
               ) : (
                 <Ionicons name="refresh" size={16} color={colors.textFaint} />
+              )
+            }
+          />
+          <Row
+            icon="share-outline"
+            title={t.settings.export}
+            subtitle={exportSubtitle}
+            onPress={entries.length ? startExport : undefined}
+            right={
+              exporting ? (
+                <ActivityIndicator size="small" color={colors.textFaint} />
+              ) : (
+                <Ionicons name="chevron-forward" size={16} color={colors.decorative} />
               )
             }
           />

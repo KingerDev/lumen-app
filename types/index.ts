@@ -47,6 +47,8 @@ export interface Media {
    * treat it as a stable address.
    */
   remoteUrl?: string | null;
+  /** when `remoteUrl` stops working; unset means "unknown — refresh it" */
+  remoteUrlExpiresAt?: ISODate | null;
   mime?: string;
   sizeBytes?: number;
 }

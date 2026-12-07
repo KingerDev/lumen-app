@@ -1,6 +1,6 @@
 {
   "name": "lumen",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
@@ -32,6 +32,7 @@
     "expo-location": "~57.0.20",
     "expo-router": "~57.0.24",
     "expo-secure-store": "~57.0.4",
+    "expo-sharing": "~57.0.27",
     "expo-splash-screen": "~57.0.9",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
@@ -45,6 +46,7 @@
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
     "react-native-worklets": "0.10.1",
+    "react-native-zip-archive": "^9.5.3",
     "zustand": "^5.0.8"
   },
   "devDependencies": {

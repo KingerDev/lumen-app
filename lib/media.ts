@@ -134,9 +134,9 @@ export function deleteMediaFile(media: Media): void {
  * Where to actually load a photo from.
  *
  * Media created on this device has a local file. Media that arrived through
- * sync has only a signed R2 URL, which expires — expo-image caches it, and the
- * next sync refreshes it. The cache is keyed by the media id rather than the
- * URL: a refreshed signature is still the same file, and keying by URL meant
+ * sync has only a signed R2 URL, which expires — expo-image caches it, and
+ * every sync re-signs it before it runs out (refreshRemoteUrls in lib/sync.ts).
+ * The cache is keyed by the media id rather than the URL: a refreshed signature is still the same file, and keying by URL meant
  * downloading it all over again after every sync.
  * Returns null when neither is available yet.
  */

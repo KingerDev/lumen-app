@@ -112,6 +112,9 @@ function fromWireEntry(payload: any, existing?: Entry): Entry {
         uri: local?.uri ?? '',
         remoteKey: m.remoteKey ?? null,
         remoteUrl: m.url ?? null,
+        // The pull does not say how long its URLs last, so leave it unknown
+        // and let refreshRemoteUrls() sign them with a known expiry.
+        remoteUrlExpiresAt: null,
         width: m.width ?? undefined,
         height: m.height ?? undefined,
         date: m.date ?? undefined,
@@ -227,6 +230,89 @@ async function uploadMedia(entryId: string, media: Media): Promise<string | null
   });
 
   return presigned.key;
+}
+
+/**
+ * Re-signs the download URLs of media this device has no file for.
+ *
+ * Signed URLs expire (an hour by default), but a pull only carries entries that
+ * changed since the last one. Anything pulled once and never edited again — the
+ * whole Day One import, typically — would keep its long-dead URL forever, and
+ * every photo expo-image had not cached in that first hour would never load.
+ *
+ * Returns new entry objects for the ones it touched, so screens holding the old
+ * media objects re-render and retry. Failure is logged, not thrown: stale URLs
+ * are no reason to report the sync itself as failed.
+ */
+const URL_BATCH = 200; // the server's max per request
+/** refresh a little early, so a URL does not die halfway through a scroll */
+const URL_MARGIN_MS = 10 * 60 * 1000;
+
+function needsFreshUrl(media: Media, cutoff: number): boolean {
+  if (media.uri || !media.remoteKey) return false;
+  const expires = media.remoteUrlExpiresAt ? Date.parse(media.remoteUrlExpiresAt) : 0;
+  return !media.remoteUrl || expires <= cutoff;
+}
+
+/**
+ * Fresh signed download URLs for the given media ids, in batches the server
+ * accepts. Ids the server does not know (or cannot sign) are simply absent.
+ * Stops at the first failed batch and returns what it has so far.
+ */
+export async function signMediaUrls(
+  ids: string[]
+): Promise<Map<string, { url: string; expiresAt: string }>> {
+  const fresh = new Map<string, { url: string; expiresAt: string }>();
+
+  for (let i = 0; i < ids.length; i += URL_BATCH) {
+    const chunk = ids.slice(i, i + URL_BATCH);
+    try {
+      const requestedAt = Date.now();
+      const answer = await request<{ urls: Record<string, string | null>; expiresIn: number }>(
+        'media/urls',
+        { method: 'POST', body: { ids: chunk } }
+      );
+      const expiresAt = new Date(requestedAt + answer.expiresIn * 1000).toISOString();
+      chunk.forEach((id) => {
+        const url = answer.urls[id];
+        if (url) fresh.set(id, { url, expiresAt });
+      });
+    } catch (err) {
+      console.warn('[lumen] could not sign media URLs', err);
+      break;
+    }
+  }
+
+  return fresh;
+}
+
+async function refreshRemoteUrls(entries: Entry[]): Promise<Entry[]> {
+  const cutoff = Date.now() + URL_MARGIN_MS;
+  const ids = [
+    ...new Set(
+      entries.flatMap((entry) =>
+        entry.deletedAt ? [] : entry.media.filter((m) => needsFreshUrl(m, cutoff)).map((m) => m.id)
+      )
+    ),
+  ];
+  if (!ids.length) return entries;
+
+  const fresh = await signMediaUrls(ids);
+  if (!fresh.size) return entries;
+
+  return entries.map((entry) =>
+    entry.media.some((m) => fresh.has(m.id))
+      ? {
+          ...entry,
+          media: entry.media.map((m) => {
+            const update = fresh.get(m.id);
+            return update
+              ? { ...m, remoteUrl: update.url, remoteUrlExpiresAt: update.expiresAt }
+              : m;
+          }),
+        }
+      : entry
+  );
 }
 
 /* ------------------------------------------------------------------- sync --- */
@@ -368,7 +454,11 @@ export async function runSync(context: SyncContext): Promise<SyncResult> {
     result.pulled++;
   });
 
-  await context.commit([...byId.values()], [...templatesById.values()]);
+  /* 4 — re-sign expired download URLs ------------------------------------ */
+
+  const merged = await refreshRemoteUrls([...byId.values()]);
+
+  await context.commit(merged, [...templatesById.values()]);
 
   // Only advance the cursor once every page landed and the merge succeeded —
   // a crash mid-sweep must re-deliver the same window rather than skip it.
