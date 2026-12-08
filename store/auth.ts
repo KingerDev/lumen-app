@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import { ApiError, request, setAuthToken } from '@/lib/api';
 import { t } from '@/lib/i18n';
+import { useCompanion } from '@/store/companion';
 
 /**
  * Session state.
@@ -186,6 +187,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
     await SecureStore.deleteItemAsync(USER_KEY).catch(() => {});
     setAuthToken(null);
+    useCompanion.getState().reset();
     set({ token: null, user: null });
   },
 }));

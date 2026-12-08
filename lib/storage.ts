@@ -16,6 +16,7 @@ const KEY = {
   settings: 'lumen/settings',
   schema: 'lumen/schema-version',
   syncCursor: 'lumen/sync-cursor',
+  companion: 'lumen/companion',
 } as const;
 
 export const SCHEMA_VERSION = 1;
@@ -71,6 +72,14 @@ export const repo = {
     await writeJSON(KEY.syncCursor, serverTime);
   },
 
+  /** Last known AI companion state, so questions are there offline too. */
+  async loadCompanion<T>(): Promise<T | null> {
+    return readJSON<T | null>(KEY.companion, null);
+  },
+  async saveCompanion(value: unknown): Promise<void> {
+    await writeJSON(KEY.companion, value);
+  },
+
   /** Wipes journal data. Does not touch the PIN — that lives in SecureStore. */
   async wipe(): Promise<void> {
     await AsyncStorage.multiRemove([
@@ -79,6 +88,7 @@ export const repo = {
       KEY.settings,
       KEY.schema,
       KEY.syncCursor,
+      KEY.companion,
     ]);
   },
 };

@@ -2,6 +2,8 @@ import { create } from 'zustand';
 
 import { nowISO } from '@/lib/date';
 import { sectionsFor } from '@/lib/templates';
+import { questionsFor } from '@/store/companion';
+import { useJournal } from '@/store/journal';
 import type { Entry, EntryLocation, EntrySection, ISODate, Media, Template } from '@/types';
 
 /**
@@ -41,13 +43,18 @@ export const useEditor = create<EditorState>((set, get) => ({
   draft: null,
 
   beginNew(template) {
+    const date = nowISO();
     set({
       draft: {
-        date: nowISO(),
+        date,
         text: '',
         templateId: template?.id,
         templateName: template?.name,
-        sections: template ? sectionsFor(template) : undefined,
+        // The companion's questions ride along as extra prompts of a
+        // templated entry; a free-form entry stays free-form.
+        sections: template
+          ? [...sectionsFor(template), ...questionsFor(date, useJournal.getState().entries)]
+          : undefined,
         media: [],
         location: null,
         starred: false,

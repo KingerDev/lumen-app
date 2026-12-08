@@ -15,6 +15,7 @@ import { Loading } from '@/components/ui';
 import { isDemo, seedDemo, useDemoRoute } from '@/lib/demo';
 import { forgetPreviousInstall } from '@/lib/install';
 import { useAuth } from '@/store/auth';
+import { useCompanion } from '@/store/companion';
 import { useJournal } from '@/store/journal';
 import { useLock } from '@/store/lock';
 import { colors } from '@/theme';
@@ -53,13 +54,17 @@ export default function RootLayout() {
         return;
       }
       void hydrate();
+      void useCompanion.getState().hydrate();
       void restoreSession();
     });
   }, [hydrate, initLock, restoreSession]);
 
   // Catch up with the server once the session and the local store are both up.
   useEffect(() => {
-    if (token && hydrated && !isDemo) void sync();
+    if (token && hydrated && !isDemo) {
+      void sync();
+      void useCompanion.getState().refresh(true);
+    }
   }, [token, hydrated, sync]);
 
   useEffect(() => {
@@ -80,7 +85,10 @@ export default function RootLayout() {
         useLock.getState().maybeLockAfterForeground(lockAfterSeconds);
         // Coming back is the moment another device's changes are most likely
         // to be waiting.
-        if (!isDemo) void useJournal.getState().sync();
+        if (!isDemo) {
+          void useJournal.getState().sync();
+          void useCompanion.getState().refresh();
+        }
       }
     });
     return () => subscription.remove();
@@ -120,6 +128,7 @@ export default function RootLayout() {
               <Stack.Screen name="templates/index" />
               <Stack.Screen name="templates/[id]" />
               <Stack.Screen name="settings/pin" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="companion" />
             </Stack>
           ) : (
             <Loading />

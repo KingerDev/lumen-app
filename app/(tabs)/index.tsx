@@ -10,6 +10,7 @@ import { StreakBadge } from '@/components/StreakBadge';
 import { Button, EmptyState, Glass, IconButton, useTabBarInset } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { computeStreak } from '@/lib/streak';
+import { freshInsight, useCompanion } from '@/store/companion';
 import { useJournal } from '@/store/journal';
 import { colors, radius, shadow, spacing, type } from '@/theme';
 import type { Entry } from '@/types';
@@ -25,6 +26,15 @@ export default function JournalScreen() {
   const tabBarInset = useTabBarInset();
   const entries = useJournal((s) => s.entries);
   const sortOrder = useJournal((s) => s.settings.sortOrder);
+  // Subscribed so the card appears and disappears with the companion's state.
+  const companionEnabled = useCompanion((s) => s.enabled);
+  const insights = useCompanion((s) => s.insights);
+  const dismissedInsight = useCompanion((s) => s.dismissedInsight);
+  const dismissInsight = useCompanion((s) => s.dismissInsight);
+  const insight = useMemo(
+    () => freshInsight({ enabled: companionEnabled, insights, dismissedInsight }),
+    [companionEnabled, insights, dismissedInsight]
+  );
 
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
@@ -102,6 +112,30 @@ export default function JournalScreen() {
 
       <FlashList
         data={rows}
+        ListHeaderComponent={
+          insight && !query ? (
+            <Pressable
+              onPress={() => router.push('/companion')}
+              accessibilityRole="button"
+              accessibilityLabel={t.companion.insightA11y}
+              style={({ pressed }) => [styles.insight, pressed && styles.insightPressed]}
+            >
+              <View style={styles.insightHead}>
+                <Ionicons name="sparkles" size={14} color={colors.accent} />
+                <Text style={styles.insightTitle}>{t.companion.title}</Text>
+                <Pressable
+                  onPress={() => dismissInsight(insight.day)}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.companion.dismiss}
+                >
+                  <Ionicons name="close" size={16} color={colors.textFaint} />
+                </Pressable>
+              </View>
+              <Text style={styles.insightText}>{insight.text}</Text>
+            </Pressable>
+          ) : null
+        }
         keyExtractor={(entry) => entry.id}
         contentContainerStyle={{ paddingBottom: 96, paddingHorizontal: spacing.lg }}
         keyboardDismissMode="on-drag"
@@ -176,6 +210,20 @@ const styles = StyleSheet.create({
   cancel: { ...type.small, color: colors.accent },
 
   cardWrap: { paddingBottom: spacing.sm },
+
+  insight: {
+    gap: spacing.xs,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.accentSoft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  insightPressed: { opacity: 0.8 },
+  insightHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  insightTitle: { ...type.caption, color: colors.accent, fontWeight: '600', flex: 1 },
+  insightText: { ...type.body, color: colors.text },
 
   fab: {
     position: 'absolute',

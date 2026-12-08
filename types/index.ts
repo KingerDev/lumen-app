@@ -86,6 +86,11 @@ export interface EntrySection {
   fieldId: string;
   label: string;
   value: string;
+  /**
+   * Local only: why the AI companion asks this question. Shown while writing,
+   * never synced — the server keeps the question's reasoning itself.
+   */
+  hint?: string;
 }
 
 export interface EntryWeather {

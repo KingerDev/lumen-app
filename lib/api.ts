@@ -46,7 +46,7 @@ export function getAuthToken(): string | null {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** query string parameters; undefined values are dropped */
   query?: Record<string, string | number | undefined>;

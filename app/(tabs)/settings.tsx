@@ -23,12 +23,14 @@ import { lang, localeTag, t } from '@/lib/i18n';
 import { repo } from '@/lib/storage';
 import { computeStreak, type Streak } from '@/lib/streak';
 import { useAuth } from '@/store/auth';
+import { useCompanion } from '@/store/companion';
 import { useJournal } from '@/store/journal';
 import { useLock } from '@/store/lock';
 import { colors, radius, spacing, type } from '@/theme';
 
 export default function SettingsScreen() {
   const router = useRouter();
+  const companionEnabled = useCompanion((s) => s.enabled);
   const insets = useSafeAreaInsets();
 
   const settings = useJournal((s) => s.settings);
@@ -336,6 +338,15 @@ export default function SettingsScreen() {
             onPress={() => router.push('/templates')}
             right={<Ionicons name="chevron-forward" size={16} color={colors.decorative} />}
           />
+          {companionEnabled ? (
+            <Row
+              icon="sparkles-outline"
+              title={t.companion.row}
+              subtitle={t.companion.rowHint}
+              onPress={() => router.push('/companion')}
+              right={<Ionicons name="chevron-forward" size={16} color={colors.decorative} />}
+            />
+          ) : null}
         </Group>
 
         <Group label={t.settings.data}>

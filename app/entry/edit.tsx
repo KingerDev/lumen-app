@@ -30,6 +30,7 @@ import { computeStreak } from '@/lib/streak';
 import { renderSections } from '@/lib/templates';
 import { ensureThumbnail } from '@/lib/thumbnail';
 import { useCelebration } from '@/store/celebration';
+import { isCompanionField } from '@/store/companion';
 import { useEditor } from '@/store/editor';
 import { useJournal } from '@/store/journal';
 import { colors, radius, spacing, type } from '@/theme';
@@ -139,16 +140,21 @@ export default function EditEntryScreen() {
   const save = () => {
     if (!hasContent) return;
 
-    const text = draft.sections
-      ? renderSections(draft.templateName, draft.sections)
-      : draft.text.trim();
+    // An unanswered companion question is dropped rather than stored empty:
+    // skipping it is allowed, and the server reads a missing answer as such.
+    // The hint is for writing only.
+    const sections = draft.sections
+      ?.filter((s) => !isCompanionField(s) || s.value.trim())
+      .map(({ hint: _hint, ...section }) => section);
+
+    const text = sections ? renderSections(draft.templateName, sections) : draft.text.trim();
 
     const payload = {
       date: draft.date,
       text,
       templateId: draft.templateId,
       templateName: draft.templateName,
-      sections: draft.sections,
+      sections,
       media: draft.media,
       location: draft.location ?? undefined,
       starred: draft.starred,
@@ -355,7 +361,15 @@ export default function EditEntryScreen() {
           {draft.sections ? (
             draft.sections.map((section) => (
               <View key={section.fieldId} style={styles.field}>
-                <Text style={styles.fieldLabel}>{section.label}</Text>
+                {isCompanionField(section) ? (
+                  <View style={styles.aiLabelRow}>
+                    <Ionicons name="sparkles" size={13} color={colors.accent} />
+                    <Text style={[styles.fieldLabel, styles.aiLabel]}>{section.label}</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.fieldLabel}>{section.label}</Text>
+                )}
+                {section.hint ? <Text style={styles.aiHint}>{section.hint}</Text> : null}
                 <TextInput
                   value={section.value}
                   onChangeText={(value) => setSection(section.fieldId, value)}
@@ -574,6 +588,9 @@ const styles = StyleSheet.create({
   locationHint: { ...type.caption, color: colors.textFaint },
 
   field: { gap: spacing.xs, marginTop: spacing.sm },
+  aiLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  aiLabel: { flexShrink: 1 },
+  aiHint: { ...type.caption, color: colors.textFaint, marginTop: 2 },
   fieldLabel: { ...type.caption, color: colors.accent, fontWeight: '600' },
   fieldInput: {
     ...type.body,
