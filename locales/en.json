@@ -4,5 +4,6 @@
   "NSPhotoLibraryUsageDescription": "Lumen adds the photos and videos you choose to your entry.",
   "NSCameraUsageDescription": "Lumen uses the camera so you can take a photo straight into your entry.",
   "NSFaceIDUsageDescription": "Unlock Lumen with Face ID instead of your passcode.",
-  "NSHealthShareUsageDescription": "Lumen reads your sleep, steps, workouts, resting heart rate and HRV and sends daily summaries to your Lumen server, so the AI companion can relate them to your journal. Lumen never writes to Health."
+  "NSHealthShareUsageDescription": "Lumen reads your sleep, steps, workouts, resting heart rate and HRV and sends daily summaries to your Lumen server, so the AI companion can relate them to your journal. Lumen never writes to Health.",
+  "NSHealthUpdateUsageDescription": "Lumen does not write any data to Health. Access is only requested to read sleep, activity and heart data for your journal."
 }

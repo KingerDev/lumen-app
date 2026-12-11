@@ -4,5 +4,6 @@
   "NSPhotoLibraryUsageDescription": "Lumen pridá vybrané fotky a videá k tvojmu zápisku.",
   "NSCameraUsageDescription": "Lumen používa kameru, aby si mohol odfotiť moment priamo do zápisku.",
   "NSFaceIDUsageDescription": "Odomkni Lumen pomocou Face ID namiesto PIN kódu.",
-  "NSHealthShareUsageDescription": "Lumen číta tvoj spánok, kroky, tréningy, pokojový tep a HRV a posiela denné súhrny na tvoj Lumen server, aby ich AI spoločník vedel dať do súvislosti s denníkom. Do Zdravia nič nezapisuje."
+  "NSHealthShareUsageDescription": "Lumen číta tvoj spánok, kroky, tréningy, pokojový tep a HRV a posiela denné súhrny na tvoj Lumen server, aby ich AI spoločník vedel dať do súvislosti s denníkom. Do Zdravia nič nezapisuje.",
+  "NSHealthUpdateUsageDescription": "Lumen do Zdravia nič nezapisuje. Prístup žiada iba na čítanie spánku, aktivity a údajov o srdci pre tvoj denník."
 }
