@@ -332,6 +332,11 @@ const sk = {
     discardTitle: 'Zahodiť úpravy profilu?',
     insightA11y: 'Insight od AI spoločníka',
     dismiss: 'Skryť',
+    health: 'Apple Health',
+    healthHint:
+      'Spánok, kroky, tréningy, pokojový tep a HRV posiela appka ako denné súhrny na server, aby ich AI videla pri zápisku a nepýtala sa na ne.',
+    healthLast: (date: string) => `Posledné údaje na serveri: ${date}`,
+    healthNone: 'Zatiaľ žiadne údaje na serveri. Ak nepribudnú, povoľ Lumenu čítanie v appke Zdravie → Súkromie.',
   },
   errors: {
     noApiUrl: 'Chýba EXPO_PUBLIC_API_URL — server nie je nastavený.',
@@ -643,6 +648,11 @@ const en: Strings = {
     discardTitle: 'Discard profile changes?',
     insightA11y: 'Insight from the AI companion',
     dismiss: 'Hide',
+    health: 'Apple Health',
+    healthHint:
+      'Sleep, steps, workouts, resting heart rate and HRV are sent to the server as daily summaries, so the AI sees them with your entry and doesn’t ask about them.',
+    healthLast: (date: string) => `Latest data on the server: ${date}`,
+    healthNone: 'No data on the server yet. If none arrives, allow Lumen to read it in Health → Privacy.',
   },
   errors: {
     noApiUrl: 'EXPO_PUBLIC_API_URL is missing — no server is configured.',

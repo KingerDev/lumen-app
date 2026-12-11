@@ -9,6 +9,7 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -18,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, EmptyState, IconButton } from '@/components/ui';
 import { ApiError } from '@/lib/api';
 import { formatLongDate } from '@/lib/date';
+import { healthAvailable } from '@/lib/health';
 import { t } from '@/lib/i18n';
 import { useCompanion } from '@/store/companion';
 import { colors, radius, spacing, type } from '@/theme';
@@ -38,6 +40,9 @@ export default function CompanionScreen() {
   const insights = useCompanion((s) => s.insights);
   const refresh = useCompanion((s) => s.refresh);
   const saveProfile = useCompanion((s) => s.saveProfile);
+  const healthEnabled = useCompanion((s) => s.healthEnabled);
+  const healthLastDay = useCompanion((s) => s.healthLastDay);
+  const setHealthEnabled = useCompanion((s) => s.setHealthEnabled);
 
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -175,6 +180,32 @@ export default function CompanionScreen() {
               )}
             </View>
 
+            {healthAvailable() ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>{t.companion.health}</Text>
+                <View style={styles.card}>
+                  <View style={styles.healthRow}>
+                    <Ionicons name="heart" size={18} color={colors.accent} />
+                    <Text style={[styles.questionText, styles.healthTitle]}>{t.companion.health}</Text>
+                    <Switch
+                      value={healthEnabled}
+                      onValueChange={(on) => void setHealthEnabled(on)}
+                      accessibilityLabel={t.companion.health}
+                      trackColor={{ false: colors.borderStrong, true: colors.accent }}
+                      thumbColor={colors.text}
+                      ios_backgroundColor={colors.borderStrong}
+                    />
+                  </View>
+                  <Text style={styles.meta}>{t.companion.healthHint}</Text>
+                  {healthEnabled ? (
+                    <Text style={styles.muted}>
+                      {healthLastDay ? t.companion.healthLast(dayDate(healthLastDay)) : t.companion.healthNone}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
+
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>{t.companion.profile}</Text>
               {profile ? (
@@ -227,6 +258,8 @@ const styles = StyleSheet.create({
   question: { gap: 2 },
   questionText: { ...type.bodyStrong, color: colors.text },
   insightHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  healthRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  healthTitle: { flex: 1 },
   body: { ...type.body, color: colors.text },
   meta: { ...type.caption, color: colors.textFaint },
   muted: { ...type.small, color: colors.textMuted },

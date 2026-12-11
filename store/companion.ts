@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import { request } from '@/lib/api';
 import { dayKey } from '@/lib/date';
+import { collectHealthDays, requestHealthAccess } from '@/lib/health';
 import { repo } from '@/lib/storage';
 import type { Entry, EntrySection } from '@/types';
 
@@ -37,6 +38,10 @@ interface Snapshot {
   insights: CompanionInsight[];
   /** Newest insight day the user has dismissed from the journal screen. */
   dismissedInsight: string | null;
+  /** Apple Health summaries are sent along (opt-in, on this device). */
+  healthEnabled: boolean;
+  /** Newest Health day the server has, as it reported. */
+  healthLastDay: string | null;
 }
 
 interface CompanionState extends Snapshot {
@@ -46,6 +51,7 @@ interface CompanionState extends Snapshot {
   refresh: (force?: boolean) => Promise<void>;
   saveProfile: (content: string) => Promise<void>;
   dismissInsight: (day: string) => void;
+  setHealthEnabled: (on: boolean) => Promise<void>;
   reset: () => void;
 }
 
@@ -54,6 +60,10 @@ const REFRESH_MS = 15 * 60_000;
 
 /** Questions stay on offer for a few days in case an evening was skipped. */
 const QUESTION_DAYS = 3;
+
+/** Health is re-read at most this often; the nightly run needs it once a day. */
+const HEALTH_PUSH_MS = 30 * 60_000;
+let healthPushedAt = 0;
 
 /** Field ids of companion questions; entries carry them like any other prompt. */
 export const AI_FIELD_PREFIX = 'ai-';
@@ -64,12 +74,29 @@ const EMPTY: Snapshot = {
   questions: null,
   insights: [],
   dismissedInsight: null,
+  healthEnabled: false,
+  healthLastDay: null,
 };
 
 export const useCompanion = create<CompanionState>((set, get) => {
   const persist = () => {
-    const { enabled, profile, questions, insights, dismissedInsight } = get();
-    repo.saveCompanion({ enabled, profile, questions, insights, dismissedInsight }).catch(() => {});
+    const { enabled, profile, questions, insights, dismissedInsight, healthEnabled, healthLastDay } = get();
+    repo
+      .saveCompanion({ enabled, profile, questions, insights, dismissedInsight, healthEnabled, healthLastDay })
+      .catch(() => {});
+  };
+
+  /** Sends the last week of Health summaries; failures wait for the next refresh. */
+  const pushHealth = async (force = false) => {
+    if (!get().enabled || !get().healthEnabled) return;
+    if (!force && Date.now() - healthPushedAt < HEALTH_PUSH_MS) return;
+    try {
+      const days = await collectHealthDays();
+      if (days.length) await request('health', { method: 'POST', body: { days } });
+      healthPushedAt = Date.now();
+    } catch (err) {
+      console.warn('[lumen] health push failed', err);
+    }
   };
 
   return {
@@ -83,14 +110,16 @@ export const useCompanion = create<CompanionState>((set, get) => {
     },
 
     async refresh(force = false) {
+      await pushHealth(force);
       if (!force && Date.now() - get().fetchedAt < REFRESH_MS) return;
       try {
-        const data = await request<Omit<Snapshot, 'dismissedInsight'>>('ai');
+        const data = await request<Omit<Snapshot, 'dismissedInsight' | 'healthEnabled'>>('ai');
         set({
           enabled: data.enabled,
           profile: data.profile ?? null,
           questions: data.questions ?? null,
           insights: data.insights ?? [],
+          healthLastDay: data.healthLastDay ?? null,
           fetchedAt: Date.now(),
         });
         persist();
@@ -113,7 +142,15 @@ export const useCompanion = create<CompanionState>((set, get) => {
       persist();
     },
 
+    async setHealthEnabled(on) {
+      if (on) await requestHealthAccess();
+      set({ healthEnabled: on });
+      persist();
+      if (on) await get().refresh(true);
+    },
+
     reset() {
+      healthPushedAt = 0;
       set({ ...EMPTY, fetchedAt: 0 });
     },
   };

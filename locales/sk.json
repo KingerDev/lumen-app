@@ -3,5 +3,6 @@
   "NSLocationWhenInUseUsageDescription": "Lumen pri novom zápisku uloží miesto, kde ho píšeš, aby si ho našiel na mape. Miesto môžeš kedykoľvek zmeniť alebo vypnúť.",
   "NSPhotoLibraryUsageDescription": "Lumen pridá vybrané fotky a videá k tvojmu zápisku.",
   "NSCameraUsageDescription": "Lumen používa kameru, aby si mohol odfotiť moment priamo do zápisku.",
-  "NSFaceIDUsageDescription": "Odomkni Lumen pomocou Face ID namiesto PIN kódu."
+  "NSFaceIDUsageDescription": "Odomkni Lumen pomocou Face ID namiesto PIN kódu.",
+  "NSHealthShareUsageDescription": "Lumen číta tvoj spánok, kroky, tréningy, pokojový tep a HRV a posiela denné súhrny na tvoj Lumen server, aby ich AI spoločník vedel dať do súvislosti s denníkom. Do Zdravia nič nezapisuje."
 }
