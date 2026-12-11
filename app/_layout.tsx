@@ -80,6 +80,9 @@ export default function RootLayout() {
       if (next.match(/inactive|background/)) {
         if (useLock.getState().hasPin) setCovered(true);
         useLock.getState().markBackgrounded();
+        // Last chance before iOS suspends the app: an entry saved just before
+        // leaving must not wait until the next launch to reach the server.
+        if (next === 'background' && !isDemo) void useJournal.getState().sync();
       } else if (previous.match(/inactive|background/) && next === 'active') {
         setCovered(false);
         useLock.getState().maybeLockAfterForeground(lockAfterSeconds);

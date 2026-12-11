@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { nowISO } from '@/lib/date';
 import { t } from '@/lib/i18n';
 import { uid } from '@/lib/id';
+import { isDemo } from '@/lib/demo';
 import { deleteMediaFile } from '@/lib/media';
 import { ApiError } from '@/lib/api';
 import { repo } from '@/lib/storage';
@@ -75,6 +76,25 @@ export const useJournal = create<JournalState>((set, get) => {
     void repo.saveEntries(entries);
   };
 
+  /*
+   * Saving an entry has to reach the server soon: the nightly AI run reads it
+   * from there, and the app may not be opened again until the next day. The
+   * short delay folds a burst of edits (text, star, photos) into one push.
+   */
+  let syncTimer: ReturnType<typeof setTimeout> | null = null;
+  // A change made while a sync is in flight would otherwise wait for the next
+  // trigger, because that run already took its snapshot of the entries.
+  let resyncRequested = false;
+
+  const scheduleSync = () => {
+    if (isDemo) return;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      syncTimer = null;
+      void get().sync();
+    }, 1500);
+  };
+
   return {
     entries: [],
     templates: [],
@@ -125,7 +145,11 @@ export const useJournal = create<JournalState>((set, get) => {
      * error the user has to dismiss.
      */
     async sync() {
-      if (get().syncing) return null;
+      if (get().syncing) {
+        resyncRequested = true;
+        return null;
+      }
+      resyncRequested = false;
 
       const { token, invalidate } = useAuth.getState();
       if (!token) return null;
@@ -159,6 +183,8 @@ export const useJournal = create<JournalState>((set, get) => {
         });
 
         set({ syncing: false, lastSyncAt: nowISO(), syncError: null });
+
+        if (resyncRequested) scheduleSync();
 
         return result;
       } catch (err) {
@@ -202,6 +228,7 @@ export const useJournal = create<JournalState>((set, get) => {
       const entries = sortEntries([entry, ...get().entries]);
       set({ entries });
       persistEntries(entries);
+      scheduleSync();
       return entry;
     },
 
@@ -213,6 +240,7 @@ export const useJournal = create<JournalState>((set, get) => {
       );
       set({ entries });
       persistEntries(entries);
+      scheduleSync();
     },
 
     deleteEntry(id) {
@@ -269,6 +297,7 @@ export const useJournal = create<JournalState>((set, get) => {
 
       set({ templates: next });
       void repo.saveTemplates(next);
+      scheduleSync();
     },
 
     deleteTemplate(id) {
