@@ -18,10 +18,17 @@ import { useAuth } from '@/store/auth';
 import { useCompanion } from '@/store/companion';
 import { useJournal } from '@/store/journal';
 import { useLock } from '@/store/lock';
+import { useYear } from '@/store/year';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
+
+/** In this order: only the companion knows whether the account has reviews. */
+async function refreshCompanion(force = false) {
+  await useCompanion.getState().refresh(force);
+  await useYear.getState().refresh(force);
+}
 
 export default function RootLayout() {
   const hydrate = useJournal((s) => s.hydrate);
@@ -55,6 +62,7 @@ export default function RootLayout() {
       }
       void hydrate();
       void useCompanion.getState().hydrate();
+      void useYear.getState().hydrate();
       void restoreSession();
     });
   }, [hydrate, initLock, restoreSession]);
@@ -63,7 +71,7 @@ export default function RootLayout() {
   useEffect(() => {
     if (token && hydrated && !isDemo) {
       void sync();
-      void useCompanion.getState().refresh(true);
+      void refreshCompanion(true);
     }
   }, [token, hydrated, sync]);
 
@@ -90,7 +98,7 @@ export default function RootLayout() {
         // to be waiting.
         if (!isDemo) {
           void useJournal.getState().sync();
-          void useCompanion.getState().refresh();
+          void refreshCompanion();
         }
       }
     });
@@ -132,6 +140,8 @@ export default function RootLayout() {
               <Stack.Screen name="templates/[id]" />
               <Stack.Screen name="settings/pin" options={{ presentation: 'modal' }} />
               <Stack.Screen name="companion" />
+              <Stack.Screen name="year/[year]/index" />
+              <Stack.Screen name="year/[year]/story" options={{ animation: 'fade' }} />
             </Stack>
           ) : (
             <Loading />

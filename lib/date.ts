@@ -121,6 +121,17 @@ const MONTHS_SK_SHORT = [
   'júl', 'aug', 'sep', 'okt', 'nov', 'dec',
 ];
 
+/** "mar" / "Mar" for a month 1–12 — axis labels of the yearly review. */
+export function formatMonthShort(month: number): string {
+  return en ? MONTHS_EN[month - 1].slice(0, 3) : MONTHS_SK_SHORT[month - 1];
+}
+
+/** "Marec", or "jan – mar" for a stretch of months (1–12). */
+export function formatMonthRange(from: number, to: number): string {
+  if (from === to) return (en ? MONTHS_EN : MONTHS_SK_NOM)[from - 1];
+  return `${formatMonthShort(from)} – ${formatMonthShort(to)}`;
+}
+
 /**
  * The compact date for a list row's left rail.
  *

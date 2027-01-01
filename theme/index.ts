@@ -68,6 +68,15 @@ export const type = {
   overline: { fontSize: 11, fontWeight: '700', letterSpacing: 1.1 },
 } as const;
 
+/**
+ * Spread into the style of wrapping text that sets a `lineHeight`.
+ *
+ * React Native gets a text's height by subtracting two float32 screen
+ * positions, so far down a long scroll 40 can come out as 39.9999 — and iOS
+ * then drops the last line. The sliver of padding makes layout round up.
+ */
+export const keepLastLine = { paddingBottom: 0.1 } as const;
+
 export const shadow = {
   card: {
     shadowColor: '#000',

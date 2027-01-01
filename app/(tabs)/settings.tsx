@@ -22,10 +22,12 @@ import { ExportError, exportJournal, formatBytes, type ExportProgress } from '@/
 import { lang, localeTag, t } from '@/lib/i18n';
 import { repo } from '@/lib/storage';
 import { computeStreak, type Streak } from '@/lib/streak';
+import { finishedYears } from '@/lib/year';
 import { useAuth } from '@/store/auth';
 import { useCompanion } from '@/store/companion';
 import { useJournal } from '@/store/journal';
 import { useLock } from '@/store/lock';
+import { useYear } from '@/store/year';
 import { colors, radius, spacing, type } from '@/theme';
 
 export default function SettingsScreen() {
@@ -36,6 +38,7 @@ export default function SettingsScreen() {
   const settings = useJournal((s) => s.settings);
   const updateSettings = useJournal((s) => s.updateSettings);
   const entries = useJournal((s) => s.entries);
+  const years = useMemo(() => finishedYears(entries), [entries]);
   const templates = useJournal((s) => s.templates);
 
   const syncing = useJournal((s) => s.syncing);
@@ -209,6 +212,7 @@ export default function SettingsScreen() {
           text: t.settings.wipeConfirm,
           style: 'destructive',
           onPress: async () => {
+            useYear.getState().reset();
             await repo.wipe();
             await useJournal.getState().hydrate();
           },
@@ -338,6 +342,15 @@ export default function SettingsScreen() {
             onPress={() => router.push('/templates')}
             right={<Ionicons name="chevron-forward" size={16} color={colors.decorative} />}
           />
+          {years.length ? (
+            <Row
+              icon="calendar-outline"
+              title={t.year.row}
+              subtitle={t.year.rowHint(years)}
+              onPress={() => router.push({ pathname: '/year/[year]', params: { year: years[0] } })}
+              right={<Ionicons name="chevron-forward" size={16} color={colors.decorative} />}
+            />
+          ) : null}
           {companionEnabled ? (
             <Row
               icon="sparkles-outline"

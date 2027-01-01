@@ -205,10 +205,13 @@ async function workoutsByDay(from: Date, to: Date): Promise<Map<string, NonNulla
  * own: one the user did not allow just comes back empty.
  */
 export async function collectHealthDays(days = 7): Promise<HealthDaySummary[]> {
-  if (!healthAvailable()) return [];
-
   const to = new Date();
-  const from = startOfDay(addDays(to, -(days - 1)));
+  return collectHealthRange(startOfDay(addDays(to, -(days - 1))), to);
+}
+
+/** Summaries for every day from `from` (a local midnight) to `to`, both included. */
+export async function collectHealthRange(from: Date, to: Date): Promise<HealthDaySummary[]> {
+  if (!healthAvailable()) return [];
 
   const settle = async <T,>(promise: Promise<T>, empty: T): Promise<T> => {
     try {
@@ -229,8 +232,8 @@ export async function collectHealthDays(days = 7): Promise<HealthDaySummary[]> {
   ]);
 
   const summaries: HealthDaySummary[] = [];
-  for (let i = 0; i < days; i++) {
-    const day = dayKey(addDays(from, i));
+  for (let date = from; date <= to; date = addDays(date, 1)) {
+    const day = dayKey(date);
     const summary: HealthDaySummary = {
       day,
       sleep: sleep.get(day),

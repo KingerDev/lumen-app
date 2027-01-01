@@ -12,6 +12,7 @@ import { t } from '@/lib/i18n';
 import { computeStreak } from '@/lib/streak';
 import { freshInsight, useCompanion } from '@/store/companion';
 import { useJournal } from '@/store/journal';
+import { isPending, useYear, yearToOffer, type YearReview } from '@/store/year';
 import { colors, radius, shadow, spacing, type } from '@/theme';
 import type { Entry } from '@/types';
 
@@ -35,6 +36,12 @@ export default function JournalScreen() {
     () => freshInsight({ enabled: companionEnabled, insights, dismissedInsight }),
     [companionEnabled, insights, dismissedInsight]
   );
+
+  // January's invitation to look back at the year that has just ended.
+  const dismissedYear = useYear((s) => s.dismissedCard);
+  const dismissYear = useYear((s) => s.dismissCard);
+  const offeredYear = useMemo(() => yearToOffer(entries, dismissedYear), [entries, dismissedYear]);
+  const yearReview = useYear((s) => s.reviews.find((r) => r.year === offeredYear));
 
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
@@ -113,28 +120,29 @@ export default function JournalScreen() {
       <FlashList
         data={rows}
         ListHeaderComponent={
-          insight && !query ? (
-            <Pressable
-              onPress={() => router.push('/companion')}
-              accessibilityRole="button"
-              accessibilityLabel={t.companion.insightA11y}
-              style={({ pressed }) => [styles.insight, pressed && styles.insightPressed]}
-            >
-              <View style={styles.insightHead}>
-                <Ionicons name="sparkles" size={14} color={colors.accent} />
-                <Text style={styles.insightTitle}>{t.companion.title}</Text>
-                <Pressable
-                  onPress={() => dismissInsight(insight.day)}
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.companion.dismiss}
-                >
-                  <Ionicons name="close" size={16} color={colors.textFaint} />
-                </Pressable>
-              </View>
-              <Text style={styles.insightText}>{insight.text}</Text>
-            </Pressable>
-          ) : null
+          query ? null : (
+            <>
+              {offeredYear ? (
+                <NoticeCard
+                  icon="calendar"
+                  title={t.year.cardTitle(offeredYear)}
+                  text={yearCardText(yearReview, companionEnabled)}
+                  onPress={() => router.push({ pathname: '/year/[year]', params: { year: offeredYear } })}
+                  onDismiss={() => dismissYear(offeredYear)}
+                />
+              ) : null}
+              {insight ? (
+                <NoticeCard
+                  icon="sparkles"
+                  title={t.companion.title}
+                  text={insight.text}
+                  accessibilityLabel={t.companion.insightA11y}
+                  onPress={() => router.push('/companion')}
+                  onDismiss={() => dismissInsight(insight.day)}
+                />
+              ) : null}
+            </>
+          )
         }
         keyExtractor={(entry) => entry.id}
         contentContainerStyle={{ paddingBottom: 96, paddingHorizontal: spacing.lg }}
@@ -186,6 +194,53 @@ export default function JournalScreen() {
         </Glass>
       </Pressable>
     </View>
+  );
+}
+
+function yearCardText(review: YearReview | undefined, companionEnabled: boolean): string {
+  if (isPending(review)) return t.year.cardPending;
+  if (review?.status === 'questions') return t.year.cardQuestions;
+  if (review?.status === 'ready') return t.year.cardReady;
+  return companionEnabled ? t.year.cardNewAi : t.year.cardNew;
+}
+
+/** A dismissible note above the list: tonight's insight, the year to look back on. */
+function NoticeCard({
+  icon,
+  title,
+  text,
+  accessibilityLabel,
+  onPress,
+  onDismiss,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  text: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? `${title}. ${text}`}
+      style={({ pressed }) => [styles.insight, pressed && styles.insightPressed]}
+    >
+      <View style={styles.insightHead}>
+        <Ionicons name={icon} size={14} color={colors.accent} />
+        <Text style={styles.insightTitle}>{title}</Text>
+        <Pressable
+          onPress={onDismiss}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={t.companion.dismiss}
+        >
+          <Ionicons name="close" size={16} color={colors.textFaint} />
+        </Pressable>
+      </View>
+      <Text style={styles.insightText}>{text}</Text>
+    </Pressable>
   );
 }
 

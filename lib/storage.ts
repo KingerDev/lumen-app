@@ -17,6 +17,7 @@ const KEY = {
   schema: 'lumen/schema-version',
   syncCursor: 'lumen/sync-cursor',
   companion: 'lumen/companion',
+  years: 'lumen/years',
 } as const;
 
 export const SCHEMA_VERSION = 1;
@@ -80,6 +81,14 @@ export const repo = {
     await writeJSON(KEY.companion, value);
   },
 
+  /** Yearly reviews as last seen, plus answers typed but not sent yet. */
+  async loadYears<T>(): Promise<T | null> {
+    return readJSON<T | null>(KEY.years, null);
+  },
+  async saveYears(value: unknown): Promise<void> {
+    await writeJSON(KEY.years, value);
+  },
+
   /** Wipes journal data. Does not touch the PIN — that lives in SecureStore. */
   async wipe(): Promise<void> {
     await AsyncStorage.multiRemove([
@@ -89,6 +98,7 @@ export const repo = {
       KEY.schema,
       KEY.syncCursor,
       KEY.companion,
+      KEY.years,
     ]);
   },
 };

@@ -31,6 +31,9 @@ export const localeTag = lang === 'sk' ? 'sk-SK' : (getLocales()[0]?.languageTag
 /** Follows the phone's 12/24-hour setting; Slovak is always 24-hour. */
 export const uses24h = lang === 'sk' || (getCalendars()[0]?.uses24hourClock ?? true);
 
+/** "12 400" / "12,400" */
+export const formatNumber = (n: number) => n.toLocaleString(localeTag);
+
 const days = (n: number) => `${n} ${plural(n, 'deň', 'dni', 'dní')}`;
 const entries = (n: number) => `${n} ${plural(n, 'zápisok', 'zápisky', 'zápiskov')}`;
 const enDays = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
@@ -337,6 +340,110 @@ const sk = {
       'Spánok, kroky, tréningy, pokojový tep a HRV posiela appka ako denné súhrny na server, aby ich AI videla pri zápisku a nepýtala sa na ne.',
     healthLast: (date: string) => `Posledné údaje na serveri: ${date}`,
     healthNone: 'Zatiaľ žiadne údaje na serveri. Ak nepribudnú, povoľ Lumenu čítanie v appke Zdravie → Súkromie.',
+  },
+  year: {
+    title: (year: number) => `Rok ${year}`,
+    row: 'Tvoj rok',
+    rowHint: (years: number[]) => `Ohliadnutie za rokom ${years.slice(0, 4).join(', ')}`,
+    notFoundTitle: 'Ešte nie je na čo pozerať',
+    notFound: 'V tomto roku je príliš málo zápiskov na ohliadnutie.',
+    summary: (dayCount: number, total: number) => `Písal si ${days(dayCount)} z ${total}.`,
+    play: 'Prehrať rok',
+    lampsA11y: (year: number, dayCount: number) => `Kalendár roka ${year}, zápisok máš v ${dayCount} dňoch`,
+
+    cardTitle: (year: number) => `Rok ${year} je za tebou`,
+    cardNew: 'Pozri si, aký bol.',
+    cardNewAi: 'Pozri si, aký bol, a nechaj si ho rozobrať.',
+    cardPending: 'AI ho práve číta.',
+    cardQuestions: 'AI ho prečítala a má na teba pár otázok.',
+    cardReady: 'Rozbor je hotový.',
+
+    reviewTitle: 'Rozbor od AI',
+    startText: (n: number) =>
+      `AI si prečíta ${n === 1 ? 'tvoj zápisok' : `všetkých tvojich ${entries(n)}`} z tohto roka a dá ti pár otázok na mieru. Keď odpovieš, napíše rozbor: kapitoly roka, čo sa opakovalo, čo sa zmenilo a kde sa tvoja pamäť líši od denníka.`,
+    startHealth: 'Ak máš zapnuté Apple Health, pošlú sa aj denné súhrny za celý rok.',
+    start: 'Začať',
+    startFailed: 'Nepodarilo sa začať',
+    preparing: 'Posielam zápisky…',
+    reading: 'AI číta tvoj rok',
+    writing: 'AI píše tvoj rozbor',
+    pendingHint: 'Trvá to pár minút. Appku môžeš pokojne zavrieť, nič sa nestratí.',
+    failed: 'Tentoraz to nevyšlo. O nič si neprišiel, skús to ešte raz.',
+    retry: 'Skúsiť znova',
+
+    questionsTitle: 'Skôr než to uvidíš',
+    questionsHint: 'Odpovedz spamäti, bez listovania v denníku. Čo nechceš, preskoč.',
+    answerPlaceholder: 'Tvoja odpoveď',
+    submit: 'Napísať rozbor',
+    submitFailed: 'Odpovede sa nepodarilo odoslať',
+    rewrite: 'Zmeniť odpovede',
+    rewriteHint: 'Rozbor sa napíše nanovo a nahradí tento.',
+
+    months: 'Nálada po mesiacoch',
+    monthsHint: 'Odhad AI z toho, čo si písal.',
+    moodA11y: (month: string, mood: number, word: string) => `${month}: ${mood} z 5, ${word}`,
+    chapters: 'Kapitoly',
+    themes: 'K čomu si sa vracal',
+    people: 'Ľudia tvojho roka',
+    moments: 'Dni, ktoré stoja za pripomenutie',
+    patterns: 'Čo si si možno nevšimol',
+    change: 'Začiatok a koniec',
+    before: 'Na začiatku',
+    after: 'Na konci',
+    memory: 'Tvoja pamäť a denník',
+    youSaid: 'Ty',
+    letter: 'List na záver',
+    nextQuestion: 'Otázka do nového roka',
+
+    capsule: 'Odkaz do budúcna',
+    capsuleHint: (date: string) => `Napíš si pár viet. Zapečatia sa a otvoria až ${date}, s ďalším ohliadnutím.`,
+    capsulePlaceholder: 'O rok chcem vedieť, či…',
+    capsuleSeal: 'Zapečatiť',
+    capsuleSealed: (date: string) => `Zapečatené do ${date}.`,
+    capsuleReplace: 'Napísať nanovo',
+    capsuleReplaceHint: 'Nový odkaz nahradí ten zapečatený.',
+    capsuleFailed: 'Odkaz sa nepodarilo uložiť',
+    capsuleOpened: (year: number) => `Odkaz, ktorý si si nechal po roku ${year}`,
+
+    next: 'Ďalej',
+    previous: 'Späť',
+    progressA11y: (n: number, total: number) => `${n} z ${total}`,
+    toReview: 'Čítať celý rozbor',
+    finish: 'Hotovo',
+    cover: 'Tvoj rok v Lumene',
+    lampsTitle: (dayCount: number) =>
+      `${dayCount} ${plural(dayCount, 'deň si rozsvietil', 'dni si rozsvietil', 'dní si rozsvietil')}`,
+    lampsNote: (total: number, entryCount: number) => `Z ${total} dní v roku. Spolu ${entries(entryCount)}.`,
+    wordsTitle: (n: number) => plural(n, 'slovo', 'slová', 'slov'),
+    wordsNote: (pages: number) =>
+      pages >= 5
+        ? `To je knižka s ${pages} stranami. Napísal si ju sám o sebe.`
+        : 'Každé z nich o tebe.',
+    longest: (n: number, date: string) => `Najviac sa ti písalo ${date}: ${n}\u00a0${plural(n, 'slovo', 'slová', 'slov')}.`,
+    rhythmTitle: (hour: string) => `Najčastejšie okolo ${hour}`,
+    rhythmNote: (weekday: number) =>
+      `A najviac ${['v nedeľu', 'v pondelok', 'v utorok', 'v stredu', 'vo štvrtok', 'v piatok', 'v sobotu'][weekday]}.`,
+    rhythmA11y: 'Zápisky podľa hodiny dňa',
+    wordsA11y: 'Počet slov po mesiacoch',
+    streakTitle: (n: number) => `${plural(n, 'deň', 'dni', 'dní')} v kuse`,
+    streakNote: 'Tvoja najdlhšia séria v tomto roku.',
+    placesTitle: (n: number) => `${n} ${plural(n, 'miesto', 'miesta', 'miest')}`,
+    placesNote: (top: string, dayCount: number, countries: number) =>
+      `Najviac ${top}, ${days(dayCount)}.${countries > 1 ? ` Písal si v ${countries} krajinách.` : ''}`,
+    photosTitle: (n: number) => `${n} ${plural(n, 'fotka', 'fotky', 'fotiek')}`,
+    photosNote: 'Aspoň pár z nich.',
+    sleep: 'priemerný spánok',
+    steps: 'krokov',
+    workouts: (n: number) => plural(n, 'tréning', 'tréningy', 'tréningov'),
+    healthTitle: 'Telo si písalo svoj denník',
+    healthNote: (dayCount: number) => `Z Apple Health, ${days(dayCount)} s údajmi.`,
+    yearsTitle: (diff: number, previous: number) =>
+      diff === 0
+        ? `Rovnako ako v roku ${previous}`
+        : `O ${days(Math.abs(diff))} ${diff > 0 ? 'viac' : 'menej'} ako v roku ${previous}`,
+    yearsNote: 'Dni so zápiskom, rok po roku.',
+    moodTitle: 'Ako sa ti žilo',
+    quoteNote: (date: string) => `Napísal si ${date}`,
   },
   errors: {
     noApiUrl: 'Chýba EXPO_PUBLIC_API_URL — server nie je nastavený.',
@@ -653,6 +760,107 @@ const en: Strings = {
       'Sleep, steps, workouts, resting heart rate and HRV are sent to the server as daily summaries, so the AI sees them with your entry and doesn’t ask about them.',
     healthLast: (date: string) => `Latest data on the server: ${date}`,
     healthNone: 'No data on the server yet. If none arrives, allow Lumen to read it in Health → Privacy.',
+  },
+  year: {
+    title: (year: number) => `${year}`,
+    row: 'Your Year',
+    rowHint: (years: number[]) => `Look back at ${years.slice(0, 4).join(', ')}`,
+    notFoundTitle: 'Nothing to Look Back On Yet',
+    notFound: 'There are too few entries in this year.',
+    summary: (dayCount: number, total: number) => `You wrote on ${dayCount} of ${total} days.`,
+    play: 'Play the Year',
+    lampsA11y: (year: number, dayCount: number) => `Calendar of ${year}, entries on ${enDays(dayCount)}`,
+
+    cardTitle: (year: number) => `${year} is behind you`,
+    cardNew: 'See what it was like.',
+    cardNewAi: 'See what it was like and have it reviewed.',
+    cardPending: 'The AI is reading it right now.',
+    cardQuestions: 'The AI has read it and has a few questions for you.',
+    cardReady: 'The review is ready.',
+
+    reviewTitle: 'AI review',
+    startText: (n: number) =>
+      `The AI reads ${n === 1 ? 'your entry' : `all ${enEntries(n)}`} from this year and asks you a few questions made for you. Once you answer, it writes the review: the chapters of your year, what kept coming back, what changed, and where your memory differs from the journal.`,
+    startHealth: 'With Apple Health on, daily summaries for the whole year are sent too.',
+    start: 'Start',
+    startFailed: 'Couldn’t Start',
+    preparing: 'Sending entries…',
+    reading: 'The AI is reading your year',
+    writing: 'The AI is writing your review',
+    pendingHint: 'It takes a few minutes. You can close the app, nothing gets lost.',
+    failed: 'It didn’t work this time. Nothing was lost, give it another try.',
+    retry: 'Try Again',
+
+    questionsTitle: 'Before you see it',
+    questionsHint: 'Answer from memory, without checking the journal. Skip whatever you like.',
+    answerPlaceholder: 'Your answer',
+    submit: 'Write the Review',
+    submitFailed: 'Couldn’t Send Your Answers',
+    rewrite: 'Change Answers',
+    rewriteHint: 'The review is written again and replaces this one.',
+
+    months: 'Mood by month',
+    monthsHint: 'The AI’s estimate from what you wrote.',
+    moodA11y: (month: string, mood: number, word: string) => `${month}: ${mood} out of 5, ${word}`,
+    chapters: 'Chapters',
+    themes: 'What you kept coming back to',
+    people: 'People of your year',
+    moments: 'Days worth remembering',
+    patterns: 'What you may not have noticed',
+    change: 'Beginning and end',
+    before: 'At the start',
+    after: 'At the end',
+    memory: 'Your memory and the journal',
+    youSaid: 'You',
+    letter: 'A closing letter',
+    nextQuestion: 'A question for the new year',
+
+    capsule: 'A note to the future',
+    capsuleHint: (date: string) => `Write yourself a few lines. They’re sealed and open on ${date}, with your next look back.`,
+    capsulePlaceholder: 'A year from now I want to know whether…',
+    capsuleSeal: 'Seal It',
+    capsuleSealed: (date: string) => `Sealed until ${date}.`,
+    capsuleReplace: 'Write a New One',
+    capsuleReplaceHint: 'The new note replaces the sealed one.',
+    capsuleFailed: 'Couldn’t Save the Note',
+    capsuleOpened: (year: number) => `The note you left yourself after ${year}`,
+
+    next: 'Next',
+    previous: 'Previous',
+    progressA11y: (n: number, total: number) => `${n} of ${total}`,
+    toReview: 'Read the Full Review',
+    finish: 'Done',
+    cover: 'Your year in Lumen',
+    lampsTitle: (dayCount: number) => `You lit up ${enDays(dayCount)}`,
+    lampsNote: (total: number, entryCount: number) => `Out of ${total} in the year. ${enEntries(entryCount)} in all.`,
+    wordsTitle: (n: number) => (n === 1 ? 'word' : 'words'),
+    wordsNote: (pages: number) =>
+      pages >= 5 ? `That’s a ${pages}-page book. You wrote it about yourself.` : 'Every one of them about you.',
+    longest: (n: number, date: string) => `You had the most to say on ${date}: ${n} words.`,
+    rhythmTitle: (hour: string) => `Mostly around ${hour}`,
+    rhythmNote: (weekday: number) =>
+      `And most often on ${['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][weekday]}.`,
+    rhythmA11y: 'Entries by hour of the day',
+    wordsA11y: 'Words by month',
+    streakTitle: (n: number) => `${n === 1 ? 'day' : 'days'} in a row`,
+    streakNote: 'Your longest streak of the year.',
+    placesTitle: (n: number) => `${n} ${n === 1 ? 'place' : 'places'}`,
+    placesNote: (top: string, dayCount: number, countries: number) =>
+      `Mostly ${top}, ${enDays(dayCount)}.${countries > 1 ? ` You wrote in ${countries} countries.` : ''}`,
+    photosTitle: (n: number) => `${n} ${n === 1 ? 'photo' : 'photos'}`,
+    photosNote: 'A few of them, at least.',
+    sleep: 'average sleep',
+    steps: 'steps',
+    workouts: (n: number) => (n === 1 ? 'workout' : 'workouts'),
+    healthTitle: 'Your body kept its own journal',
+    healthNote: (dayCount: number) => `From Apple Health, ${enDays(dayCount)} with data.`,
+    yearsTitle: (diff: number, previous: number) =>
+      diff === 0
+        ? `The same as in ${previous}`
+        : `${enDays(Math.abs(diff))} ${diff > 0 ? 'more' : 'fewer'} than in ${previous}`,
+    yearsNote: 'Days with an entry, year by year.',
+    moodTitle: 'How it felt',
+    quoteNote: (date: string) => `You wrote on ${date}`,
   },
   errors: {
     noApiUrl: 'EXPO_PUBLIC_API_URL is missing — no server is configured.',
